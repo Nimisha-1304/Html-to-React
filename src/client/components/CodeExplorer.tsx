@@ -13,7 +13,7 @@ export const CodeExplorer: React.FC<Props> = ({ jobId, convertedPages, component
   const [fileContent, setFileContent] = useState<string>('// Select a generated file to preview code');
   const [copied, setCopied] = useState(false);
 
-  // Default project tree structure
+  // Layered project tree structure
   const fileTree = [
     {
       folder: 'app',
@@ -27,8 +27,26 @@ export const CodeExplorer: React.FC<Props> = ({ jobId, convertedPages, component
       ],
     },
     {
-      folder: 'components',
-      files: components.map((c) => `components/${c.name}.tsx`),
+      folder: 'components/layout',
+      files: components
+        .filter(c => ['Navbar', 'Footer', 'Sidebar', 'Drawer'].includes(c.category))
+        .map((c) => `components/layout/${c.name}.tsx`),
+    },
+    {
+      folder: 'components/sections',
+      files: components
+        .filter(c => !['Navbar', 'Footer', 'Sidebar', 'Drawer', 'Cards', 'Buttons', 'Forms', 'Tables', 'Modal'].includes(c.category))
+        .map((c) => `components/sections/${c.name}.tsx`),
+    },
+    {
+      folder: 'components/ui',
+      files: components
+        .filter(c => ['Cards', 'Buttons', 'Forms', 'Tables', 'Modal'].includes(c.category))
+        .map((c) => `components/ui/${c.name}.tsx`),
+    },
+    {
+      folder: 'lib & types',
+      files: ['lib/constants.ts', 'types/index.ts', 'MIGRATION_AUDIT.md'],
     },
     {
       folder: 'config',

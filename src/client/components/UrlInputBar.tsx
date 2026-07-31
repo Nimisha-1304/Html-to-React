@@ -85,8 +85,8 @@ export const UrlInputBar: React.FC<Props> = ({ onStartMigration, isRunning }) =>
               <div className="flex items-center space-x-3">
                 <input
                   type="range"
-                  min={2}
-                  max={120}
+                  min={1}
+                  max={140}
                   value={maxPages}
                   onChange={(e) => setMaxPages(Number(e.target.value))}
                   disabled={isRunning}
@@ -109,7 +109,7 @@ export const UrlInputBar: React.FC<Props> = ({ onStartMigration, isRunning }) =>
                 <option value={1}>1 (Homepage only)</option>
                 <option value={2}>2 (Direct internal links)</option>
                 <option value={3}>3 (Deep menu & section crawl)</option>
-                <option value={5}>5 (Full site crawl up to 120+ pages)</option>
+                <option value={5}>5 (Full site crawl up to 140+ pages)</option>
               </select>
             </div>
 

@@ -45,27 +45,30 @@ export const CrawlerPlugin: EnginePlugin = {
       }
     };
 
-    // 1. Try fetching robots.txt for sitemap location or disallowed paths
-    try {
-      const robotsUrl = `${baseUrl}/robots.txt`;
-      log('info', 'discovery', `Fetching robots.txt from ${robotsUrl}`);
-      const robotsRes = await axios.get(robotsUrl, { timeout: 5000, validateStatus: () => true });
-      if (robotsRes.status === 200 && typeof robotsRes.data === 'string') {
-        const sitemapMatches = robotsRes.data.match(/Sitemap:\s*(https?:\/\/[^\s]+)/gi);
-        if (sitemapMatches) {
-          for (const match of sitemapMatches) {
-            const smUrl = match.replace(/Sitemap:\s*/i, '').trim();
-            log('info', 'discovery', `Found sitemap in robots.txt: ${smUrl}`);
-            await parseSitemap(smUrl);
+    // 1. Try fetching robots.txt for sitemap location if maxDepth > 1 (Homepage only skips sitemap)
+    if (jobConfig.maxDepth > 1) {
+      try {
+        const robotsUrl = `${baseUrl}/robots.txt`;
+        log('info', 'discovery', `Fetching robots.txt from ${robotsUrl}`);
+        const robotsRes = await axios.get(robotsUrl, { timeout: 5000, validateStatus: () => true });
+        if (robotsRes.status === 200 && typeof robotsRes.data === 'string') {
+          const sitemapMatches = robotsRes.data.match(/Sitemap:\s*(https?:\/\/[^\s]+)/gi);
+          if (sitemapMatches) {
+            for (const match of sitemapMatches) {
+              const smUrl = match.replace(/Sitemap:\s*/i, '').trim();
+              log('info', 'discovery', `Found sitemap in robots.txt: ${smUrl}`);
+              await parseSitemap(smUrl);
+            }
           }
         }
+      } catch (e: any) {
+        log('warn', 'discovery', `Could not fetch robots.txt: ${e.message}`);
       }
-    } catch (e: any) {
-      log('warn', 'discovery', `Could not fetch robots.txt: ${e.message}`);
     }
 
-    // 2. Try default sitemap.xml location if none found
+    // 2. Try default sitemap.xml location if maxDepth > 1
     async function parseSitemap(smUrl: string) {
+      if (jobConfig.maxDepth <= 1) return; // Skip sitemap for Homepage only mode
       try {
         log('info', 'discovery', `Parsing sitemap: ${smUrl}`);
         const smRes = await axios.get(smUrl, { timeout: 8000, validateStatus: () => true });
@@ -87,7 +90,7 @@ export const CrawlerPlugin: EnginePlugin = {
       }
     }
 
-    if (queue.length === 0) {
+    if (queue.length === 0 && jobConfig.maxDepth > 1) {
       await parseSitemap(`${baseUrl}/sitemap.xml`);
     }
 
@@ -95,11 +98,13 @@ export const CrawlerPlugin: EnginePlugin = {
     const targetNorm = normalizeUrl(jobConfig.targetUrl) || jobConfig.targetUrl;
     queue.unshift({ url: targetNorm, depth: 0, via: 'seed' });
 
+    const effectiveMaxPages = jobConfig.maxDepth === 1 ? 1 : jobConfig.maxPages;
+
     // Deduplicate queue and respect maxPages limit
     const seedQueue = [...queue];
     queue.length = 0;
     for (const item of seedQueue) {
-      if (discoveredPagesMap.size >= jobConfig.maxPages) break;
+      if (discoveredPagesMap.size >= effectiveMaxPages) break;
       if (!visitedUrls.has(item.url)) {
         visitedUrls.add(item.url);
         queue.push(item);
@@ -197,9 +202,9 @@ export const CrawlerPlugin: EnginePlugin = {
         // Extract nav links, footer links, and inline body links
         let linksFound = 0;
 
-        if (current.depth < jobConfig.maxDepth && discoveredPagesMap.size < jobConfig.maxPages) {
+        if (current.depth < jobConfig.maxDepth - 1 && discoveredPagesMap.size < effectiveMaxPages) {
           $('a[href]').each((_, el) => {
-            if (discoveredPagesMap.size >= jobConfig.maxPages) return false; // break loop early
+            if (discoveredPagesMap.size >= effectiveMaxPages) return false; // break loop early
 
             const rawHref = $(el).attr('href');
             if (!rawHref) return true;

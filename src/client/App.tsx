@@ -8,6 +8,7 @@ import { ComponentInspector } from './components/ComponentInspector';
 import { LogConsole } from './components/LogConsole';
 import { CodeExplorer } from './components/CodeExplorer';
 import { ExportCard } from './components/ExportCard';
+import { AuditReportViewer } from './components/AuditReportViewer';
 import { MigrationJobConfig, MigrationJobProgress, MigrationLogMessage } from '../engine/types';
 
 export default function App() {
@@ -25,7 +26,7 @@ export default function App() {
     logs: [],
   });
 
-  const [activeTab, setActiveTab] = useState<'queue' | 'components' | 'code' | 'logs'>('queue');
+  const [activeTab, setActiveTab] = useState<'queue' | 'components' | 'code' | 'audit' | 'logs'>('queue');
 
   const startMigration = async (config: MigrationJobConfig) => {
     try {
@@ -80,10 +81,10 @@ export default function App() {
         <MetricsCards progress={progress} />
 
         {/* Dashboard Navigation Tabs */}
-        <div className="flex items-center space-x-2 border-b border-slate-800 pb-2">
+        <div className="flex items-center space-x-2 border-b border-slate-800 pb-2 overflow-x-auto">
           <button
             onClick={() => setActiveTab('queue')}
-            className={`px-4 py-2 rounded-lg text-xs font-semibold font-mono transition-all ${
+            className={`px-4 py-2 rounded-lg text-xs font-semibold font-mono transition-all shrink-0 ${
               activeTab === 'queue'
                 ? 'bg-indigo-600/20 text-indigo-300 border border-indigo-500/40'
                 : 'text-slate-400 hover:text-slate-200'
@@ -93,7 +94,7 @@ export default function App() {
           </button>
           <button
             onClick={() => setActiveTab('components')}
-            className={`px-4 py-2 rounded-lg text-xs font-semibold font-mono transition-all ${
+            className={`px-4 py-2 rounded-lg text-xs font-semibold font-mono transition-all shrink-0 ${
               activeTab === 'components'
                 ? 'bg-indigo-600/20 text-indigo-300 border border-indigo-500/40'
                 : 'text-slate-400 hover:text-slate-200'
@@ -103,7 +104,7 @@ export default function App() {
           </button>
           <button
             onClick={() => setActiveTab('code')}
-            className={`px-4 py-2 rounded-lg text-xs font-semibold font-mono transition-all ${
+            className={`px-4 py-2 rounded-lg text-xs font-semibold font-mono transition-all shrink-0 ${
               activeTab === 'code'
                 ? 'bg-indigo-600/20 text-indigo-300 border border-indigo-500/40'
                 : 'text-slate-400 hover:text-slate-200'
@@ -112,8 +113,18 @@ export default function App() {
             Next.js Project Explorer
           </button>
           <button
+            onClick={() => setActiveTab('audit')}
+            className={`px-4 py-2 rounded-lg text-xs font-semibold font-mono transition-all shrink-0 ${
+              activeTab === 'audit'
+                ? 'bg-emerald-600/20 text-emerald-300 border border-emerald-500/40'
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            Migration Audit Report
+          </button>
+          <button
             onClick={() => setActiveTab('logs')}
-            className={`px-4 py-2 rounded-lg text-xs font-semibold font-mono transition-all ${
+            className={`px-4 py-2 rounded-lg text-xs font-semibold font-mono transition-all shrink-0 ${
               activeTab === 'logs'
                 ? 'bg-indigo-600/20 text-indigo-300 border border-indigo-500/40'
                 : 'text-slate-400 hover:text-slate-200'
@@ -133,6 +144,7 @@ export default function App() {
             components={progress.detectedComponents}
           />
         )}
+        {activeTab === 'audit' && <AuditReportViewer progress={progress} />}
         {activeTab === 'logs' && <LogConsole logs={progress.logs} />}
       </main>
 

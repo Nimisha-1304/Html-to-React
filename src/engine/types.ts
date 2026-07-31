@@ -23,6 +23,7 @@ export interface RenderedPageData {
   url: string;
   path: string;
   html: string;
+  cleanBodyHtml?: string;
   title: string;
   metaDescription?: string;
   styles: string[];
@@ -115,6 +116,15 @@ export interface MigrationJobProgress {
   endTime?: number;
   outputZipPath?: string;
   outputDir?: string;
+  auditReport?: string;
+  auditScores?: {
+    uiLayout: number;
+    textContent: number;
+    componentConversion: number;
+    assets: number;
+    functionality: number;
+    overall: number;
+  };
 }
 
 // Plugin Architecture Interface

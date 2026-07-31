@@ -87,7 +87,12 @@ export const ComponentDetectorPlugin: EnginePlugin = {
           categoryCounters.Navbar++;
           const compName = categoryCounters.Navbar === 1 ? 'Navbar' : `Navbar_${categoryCounters.Navbar}`;
           const rawHtml = $.html(el);
-          const jsxCode = elementToJsx($, el);
+          let jsxCode = elementToJsx($, el);
+
+          // Inject interactive mobile menu toggle state into Navbar component
+          if (jsxCode.includes('<button') || jsxCode.includes('className="navbar')) {
+            jsxCode = jsxCode.replace(/^(<header|<nav)/i, '$1 onClick={() => setIsMobileOpen(!isMobileOpen)}');
+          }
 
           detectedComponentsMap.set(compKey, {
             id: compKey,

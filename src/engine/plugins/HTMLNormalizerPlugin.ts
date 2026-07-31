@@ -66,9 +66,16 @@ export const HTMLNormalizerPlugin: EnginePlugin = {
         }
       });
 
-      // Store normalized HTML body or main container
+      // Store normalized HTML body
       const bodyHtml = $('body').html() || $.html();
       pageData.html = bodyHtml;
+
+      // Extract clean main body content (excluding global header & footer) for subpage JSX generation
+      const $clean = cheerio.load(pageData.html);
+      $clean('header, nav, footer, .navbar, #header, #footer, .footer').remove();
+      const mainContentHtml = $clean('main, #content, .content, article, body').html() || $clean.html();
+      pageData.cleanBodyHtml = mainContentHtml;
+
       count++;
     }
 
