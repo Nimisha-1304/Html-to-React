@@ -1,4 +1,5 @@
 import { EnginePlugin, EnginePluginContext, ConvertedPage, GeneratedProjectFile } from '../types.js';
+import { sanitizeHtmlToValidJsx } from '../utils/jsxSanitizer.js';
 
 export const ProjectGeneratorPlugin: EnginePlugin = {
   name: 'ProjectGeneratorPlugin',
@@ -145,26 +146,7 @@ body {
 
     // Helper: Convert raw HTML body string into clean JSX
     const cleanHtmlToJsx = (rawHtml: string): string => {
-      if (!rawHtml) return '';
-      return rawHtml
-        .replace(/\bclass=/g, 'className=')
-        .replace(/\bfor=/g, 'htmlFor=')
-        .replace(/\btabindex=/g, 'tabIndex=')
-        .replace(/\bautocomplete=/g, 'autoComplete=')
-        .replace(/\bcolspan=/g, 'colSpan=')
-        .replace(/<!--[\s\S]*?-->/g, '')
-        .replace(/<style[\s\S]*?<\/style>/gi, '')
-        .replace(/style="([^"]*)"/g, (_, stylesStr) => {
-          const styleObj: Record<string, string> = {};
-          stylesStr.split(';').forEach((pair: string) => {
-            const [k, v] = pair.split(':');
-            if (k && v) {
-              const camelKey = k.trim().replace(/-([a-z])/g, (_, g) => g.toUpperCase());
-              styleObj[camelKey] = v.trim();
-            }
-          });
-          return `style={${JSON.stringify(styleObj)}}`;
-        });
+      return sanitizeHtmlToValidJsx(rawHtml);
     };
 
     // 6. Generate discrete pages for each discovered/rendered route using Server Components & Metadata API

@@ -2,6 +2,8 @@ import * as cheerio from 'cheerio';
 import crypto from 'crypto';
 import { EnginePlugin, EnginePluginContext, ComponentCategory, DetectedComponent } from '../types.js';
 
+import { sanitizeHtmlToValidJsx } from '../utils/jsxSanitizer.js';
+
 export const ComponentDetectorPlugin: EnginePlugin = {
   name: 'ComponentDetectorPlugin',
   version: '1.0.0',
@@ -25,31 +27,8 @@ export const ComponentDetectorPlugin: EnginePlugin = {
 
     // Helper: Convert Cheerio DOM node into clean React JSX string
     const elementToJsx = ($: cheerio.CheerioAPI, element: any): string => {
-      let html = $.html(element);
-
-      // Clean JSX attributes
-      html = html
-        .replace(/\bclass=/g, 'className=')
-        .replace(/\bfor=/g, 'htmlFor=')
-        .replace(/\btabindex=/g, 'tabIndex=')
-        .replace(/\bautocomplete=/g, 'autoComplete=')
-        .replace(/\bcolspan=/g, 'colSpan=')
-        .replace(/\brows=([0-9]+)/g, 'rows={$1}')
-        .replace(/<!--[\s\S]*?-->/g, '') // remove HTML comments
-        .replace(/style="([^"]*)"/g, (_, stylesStr) => {
-          // Inline style parser to React style object string
-          const styleObj: Record<string, string> = {};
-          stylesStr.split(';').forEach((pair: string) => {
-            const [k, v] = pair.split(':');
-            if (k && v) {
-              const camelKey = k.trim().replace(/-([a-z])/g, (_, g) => g.toUpperCase());
-              styleObj[camelKey] = v.trim();
-            }
-          });
-          return `style={${JSON.stringify(styleObj)}}`;
-        });
-
-      return html;
+      const rawHtml = $.html(element);
+      return sanitizeHtmlToValidJsx(rawHtml);
     };
 
     const categoryCounters: Record<ComponentCategory, number> = {
